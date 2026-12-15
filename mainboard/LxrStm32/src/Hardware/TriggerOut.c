@@ -48,7 +48,7 @@ typedef struct
 {
 	uint16_t intervalTicks;
 	uint16_t elapsedTicks;
-	uint8_t pulseTicksRemaining;
+	uint32_t pulseEndTick;
 	uint8_t started;
 	uint8_t pin;
 } TriggerClockOut;
@@ -203,6 +203,20 @@ void trigger_tick()
 			trigger_pulseActive[i] = 0;
 		}
 	}
+
+	if(trigger_clockOut1.pulseEndTick &&
+	   (int32_t)(systick_ticks - trigger_clockOut1.pulseEndTick) >= 0)
+	{
+		trigger_setPin(trigger_clockOut1.pin, 0);
+		trigger_clockOut1.pulseEndTick = 0;
+	}
+
+	if(trigger_clockOut2.pulseEndTick &&
+	   (int32_t)(systick_ticks - trigger_clockOut2.pulseEndTick) >= 0)
+	{
+		trigger_setPin(trigger_clockOut2.pin, 0);
+		trigger_clockOut2.pulseEndTick = 0;
+	}
 }
 //--------------------------------------------------
 void trigger_pulsePin(uint8_t index)
@@ -226,7 +240,7 @@ static void trigger_setClockOutRate(TriggerClockOut *clockOut, uint8_t rate)
 static void trigger_resetClockOut(TriggerClockOut *clockOut)
 {
 	clockOut->elapsedTicks = 0;
-	clockOut->pulseTicksRemaining = 0;
+	clockOut->pulseEndTick = 0;
 	clockOut->started = 0;
 	trigger_setPin(clockOut->pin, 0);
 }
@@ -244,16 +258,6 @@ void trigger_setClockOut2Rate(uint8_t rate)
 static void trigger_advanceClockOut(TriggerClockOut *clockOut, uint8_t ticks)
 {
 	uint8_t pulse = 0;
-
-	if(clockOut->pulseTicksRemaining)
-	{
-		clockOut->pulseTicksRemaining =
-			clockOut->pulseTicksRemaining > ticks
-				? (uint8_t)(clockOut->pulseTicksRemaining - ticks)
-				: 0;
-		if(!clockOut->pulseTicksRemaining)
-			trigger_setPin(clockOut->pin, 0);
-	}
 
 	if(!clockOut->started)
 	{
@@ -273,7 +277,7 @@ static void trigger_advanceClockOut(TriggerClockOut *clockOut, uint8_t ticks)
 	if(pulse)
 	{
 		trigger_setPin(clockOut->pin, 1);
-		clockOut->pulseTicksRemaining = 3;
+		clockOut->pulseEndTick = systick_ticks + CLOCK_OUT_PULSE_LENGTH;
 	}
 }
 

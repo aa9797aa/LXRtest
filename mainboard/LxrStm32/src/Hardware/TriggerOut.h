@@ -56,6 +56,8 @@
 
 #define PULSE_LENGTH_MS 20 //[ms]
 #define PULSE_LENGTH (PULSE_LENGTH_MS*4) //systick 0.25ms
+#define CLOCK_OUT_PULSE_LENGTH_MS 95 //[ms]
+#define CLOCK_OUT_PULSE_LENGTH (CLOCK_OUT_PULSE_LENGTH_MS*4) //systick 0.25ms
 
 enum
 {
